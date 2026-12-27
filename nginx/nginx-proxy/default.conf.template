@@ -1,0 +1,36 @@
+resolver ${NGINX_RESOLVER} valid=30s;
+
+# Nouveau visiteur : répartition 50/50
+split_clients "${remote_addr}${request_id}" $random_variant {
+    50%     a;
+    *       b;
+}
+
+# Visiteur connu : il garde sa version grâce au cookie
+map $cookie_ab_variant $variant {
+    a       a;
+    b       b;
+    default $random_variant;
+}
+
+map $variant $backend {
+    a       ${BACKEND_A};
+    b       ${BACKEND_B};
+}
+
+server {
+    listen 80;
+
+    location /test {
+        add_header Set-Cookie "ab_variant=$variant; Path=/; Max-Age=2592000; SameSite=Lax" always;
+
+        rewrite ^/test/?(.*)$ /$1 break;
+
+        proxy_pass ${BACKEND_SCHEME}://$backend;
+        proxy_ssl_server_name on;
+        proxy_ssl_name $proxy_host;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}

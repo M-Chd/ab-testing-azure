@@ -1,0 +1,25 @@
+services:
+  django:
+    build: ./djangoapp
+    environment:
+      DJANGO_ALLOWED_HOSTS: django,localhost,127.0.0.1
+    ports:
+      - "8000:8000"
+
+  springboot:
+    build: ./spring-bootapp
+    ports:
+      - "8080:8080"
+
+  nginx:
+    build: ./nginx/nginx-proxy
+    environment:
+      NGINX_RESOLVER: 127.0.0.11
+      BACKEND_SCHEME: http
+      BACKEND_A: springboot:8080
+      BACKEND_B: django:8000
+    depends_on:
+      - django
+      - springboot
+    ports:
+      - "80:80"

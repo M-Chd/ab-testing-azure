@@ -1,0 +1,23 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+db.sqlite3
+*.log
+
+# Java / Maven
+target/
+
+# Terraform (le fichier .terraform.lock.hcl doit rester versionné)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# Secrets, IDE, système
+.env
+.idea/
+.vscode/
+.DS_Store

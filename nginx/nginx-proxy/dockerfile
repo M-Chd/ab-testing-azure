@@ -1,0 +1,12 @@
+FROM nginx:alpine
+
+# Default value for Azure (replaced by Docker Compose)
+ENV NGINX_RESOLVER=168.63.129.16 \
+    BACKEND_SCHEME=https \
+    BACKEND_A=springboot-app-devops.azurewebsites.net \
+    BACKEND_B=django-app-devops.azurewebsites.net
+
+# L'image officielle remplace les variables au démarrage
+COPY default.conf.template /etc/nginx/templates/default.conf.template
+
+EXPOSE 80

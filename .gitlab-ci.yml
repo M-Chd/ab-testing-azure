@@ -1,0 +1,79 @@
+stages:
+  - build
+  - test
+  - push
+  - deploy
+
+django:
+  stage: test
+  image: python:3.13-alpine
+  cache:
+    paths:
+      - .cache/pip
+  before_script:
+    - echo "launching tests..."
+    - pip install -r djangoapp/requirements.txt
+  script:
+    - cd djangoapp/
+    - python manage.py test
+
+springboot_build:
+  stage: build
+  image: maven:3.9.9-eclipse-temurin-21-alpine
+  cache:
+    paths:
+      - .m2/repository
+  artifacts:
+    paths:
+     - spring-bootapp/target/*.jar # pour garder que le .jar (pour pas tout faire et ralentir) 
+    expire_in: 1h
+  before_script:
+   - echo "launching mvn compilation"
+  script:
+    - cd spring-bootapp/
+    - mvn clean package -DskipTests
+
+springboot_test:
+  stage: test
+  image: maven:3.9.9-eclipse-temurin-21-alpine
+  cache:
+    paths:
+      - .m2/repository
+  dependencies:
+    - springboot_build
+  before_script:
+    - echo "launching test"
+  script:
+    - cd spring-bootapp/
+    - mvn test
+
+push_job:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  stage: push
+  image: docker:latest
+  dependencies:
+    - springboot_build
+  script:
+    - docker info
+    - docker login "$ACR_NAME.azurecr.io" -u "$ARM_CLIENT_ID" --password "$ARM_CLIENT_SECRET"
+
+    - docker build -t "$ACR_NAME.azurecr.io/django:latest" ./djangoapp
+    - docker push "$ACR_NAME.azurecr.io/django:latest"
+
+    - docker build -t "$ACR_NAME.azurecr.io/springboot:latest" ./spring-bootapp
+    - docker push "$ACR_NAME.azurecr.io/springboot:latest"
+
+    - docker build -t "$ACR_NAME.azurecr.io/nginxapp:latest" ./nginx/nginx-proxy
+    - docker push "$ACR_NAME.azurecr.io/nginxapp:latest"
+deploy_job:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  stage: deploy
+  image:
+    name: hashicorp/terraform:latest
+    entrypoint: [""]
+  script:
+    - cd terraform/
+    - terraform init
+    - terraform apply -auto-approve
