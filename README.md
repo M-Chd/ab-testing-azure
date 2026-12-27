@@ -1,6 +1,7 @@
 # Plateforme de test A/B sur Azure
 
 Projet scolaire DevOps : deux versions d'une même page (Spring Boot et Django), départagées par un reverse proxy Nginx, conteneurisées et déployées sur Azure.
+(Originalement fait sur GitLab ESI)
 
 ## Architecture
 
@@ -15,7 +16,12 @@ Au premier passage, la version est tirée au sort (50/50). Un cookie `ab_variant
 
 ## Technologies
 
-Java 21, Spring Boot, Python 3.13, Django, Gunicorn, Nginx, Docker, Docker Compose, GitLab CI/CD, Terraform, Azure (App Service, Container Registry).
+Java 21,
+Spring Boot, Python 3.13,
+Django, Gunicorn, Nginx,
+Docker, Docker Compose,
+GitLab CI/CD, Terraform,
+Azure (App Service, Container Registry).
 
 ## Lancer en local
 
